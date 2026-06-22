@@ -55,12 +55,6 @@ void Turntable_2_Sensor_3(int val)
 		gettimeofday(&Time_now, NULL);
 		if(My_timeout(&Time_start, &Time_now, turntable2Pos -> waitingTime[3]) == 0)
 		{
-			if(Get_Trak_State() == 0)
-			{
-				_State_Moudle.State_TurnPlate_2_Module = State_NoBusy;
-				Sensor_3_inhand = 0;
-				return;
-			}
 			snprintf(coord, sizeof(coord), "%08X",Turntable_2_trunNum * 20480 + turntable2Pos -> portPos[2]);
 			Sensor_3_inhand = STEP_3;
 			_State_Moudle.State_TurnPlate_2_Module = State_NoBusy;
@@ -256,12 +250,6 @@ void Turntable_2_Sensor_4(int val)
 		gettimeofday(&Time_now, NULL);
 		if(My_timeout(&Time_start, &Time_now, turntable2Pos -> waitingTime[1]) == 0)
 		{
-			if(Get_Trak_State() == 0)
-			{
-				Sensor_4_inhand = 0;
-				_State_Moudle.State_TurnPlate_2_Module = State_NoBusy;
-				return;
-			}
 			turntable_2_release = (turntable_2_release_flag == 1) || (turntable_2_release_flag == 2 && Get_EmptyCar_IntoTark() == 0);
 			if(turntable_2_release == 1)
 			{
@@ -347,6 +335,7 @@ char writeTraInfo(int UART_ADDR, int RFID_ADDR, message *_message, int pos, char
 	if((err = Read_RFID(UART_ADDR, RFID_ADDR, _message ->_04_offset)) == 0x08)
 	{
 		memcpy(traInfo, _ControlBoard[UART_ADDR].Motor[RFID_ADDR].point + 12, 96);
+		memset(&traInfo[14], '0', 82);
 		traInfo[96] = '\0';
 		//Ð´´ÎÊý
 		int Wirte_Num = PackWord(&traInfo[1]);

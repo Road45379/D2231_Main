@@ -43,9 +43,10 @@
  * 8 : Z轴碰撞
  * 9 : x轴碰撞
  * 10: y轴碰撞
+ * 11: 试管滑落
  *
  */
-int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_steps, int Preparatory_actions,  int x_flag, int y_flag, int z_flag)
+int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_steps, int Preparatory_actions,  int x_flag, int y_flag, int z_flag, int isNeedClawDetection)
 {
 	static struct timeval Time_start;
 	static struct timeval Time_now;
@@ -198,7 +199,6 @@ int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_s
 					}
 					ManipulatorModule_Num = STEP_6;
 				}
-
 			}
 		}else if(ManipulatorModule_Num == STEP_6)//等X/Y轴完成
 		{
@@ -301,7 +301,6 @@ int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_s
 					//以下没用
 					gettimeofday(&Time_start, NULL);
 					ManipulatorModule_Num = STEP_9;
-
 				}
 			}
 		}else if(ManipulatorModule_Num == STEP_9)//电爪完成后延时100ms
@@ -313,13 +312,29 @@ int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_s
 				return 0;
 			}
 		}
+		//检测试管是否滑落
+		if(isNeedClawDetection == 1 && Preparatory_actions != 2)
+		{
+			//读爪子状态
+			if(UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_hand, HAND_COM_READSTATE, 0) != 0)
+			{
+				//有通讯故障，报错
+				_State_Moudle.State_Manipulator = State_NoBusy;
+				return 4;
+			}
+			if(PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_hand].point) == 0x03){
+				//滑落
+				_State_Moudle.State_Manipulator = State_NoBusy;
+				return 11;
+			}
+		}
 	}
 	return 5;
 }
 
 void ManipulatorModule_Set_Place(NetCmd *cmd)
 {
-	int ret = ManipulatorMove(&cmd->pvar[2], &cmd->pvar[10], &cmd->pvar[18], &cmd->pvar[27], 2, BIT(PackByte(&cmd->pvar[0]), 0), BIT(PackByte(&cmd->pvar[0]), 1), BIT(PackByte(&cmd->pvar[0]), 2));
+	int ret = ManipulatorMove(&cmd->pvar[2], &cmd->pvar[10], &cmd->pvar[18], &cmd->pvar[27], 2, BIT(PackByte(&cmd->pvar[0]), 0), BIT(PackByte(&cmd->pvar[0]), 1), BIT(PackByte(&cmd->pvar[0]), 2), 0);
 	switch(ret){
 	case 0://
 		Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -354,8 +369,6 @@ void ManipulatorModule_Set_Place(NetCmd *cmd)
 		Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 		break;
 	}
-
-
 }
 
 /*
@@ -680,7 +693,7 @@ void ManipulatorModule_Move_To_Target_Aera(NetCmd *cmd)
 	if(a == 0)
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, z_point_buf,
-				&cmd->pvar[9], AsciiToHex(cmd->pvar[8]), 1, 1, z_flag);
+				&cmd->pvar[9], AsciiToHex(cmd->pvar[8]), 1, 1, z_flag, 1);
 		switch(ret){
 		case 0:
 			//Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -715,12 +728,15 @@ void ManipulatorModule_Move_To_Target_Aera(NetCmd *cmd)
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 1)
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 0, 0, 0, z_flag);
+				"00", 0, 0, 0, z_flag, 1);
 		switch(ret){
 		case 0:
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -754,6 +770,9 @@ void ManipulatorModule_Move_To_Target_Aera(NetCmd *cmd)
 			break;
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
+			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
 			break;
 		}
 	}
@@ -801,7 +820,7 @@ void ManipulatorModule_Read_SampleShelf_BarCode(NetCmd *cmd)
 	if(a == 0)//移动到目标位置
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 2, 1, 1, 0);
+				"00", 2, 1, 1, 0, 0);
 		switch(ret){
 		case 0:
 			a = 1;
@@ -868,6 +887,8 @@ void ManipulatorModule_Read_SampleShelf_BarCode(NetCmd *cmd)
 
 void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 {
+	static struct timeval Time_start;
+	static struct timeval Time_now;
 	unsigned int Area0x02 = PackWord((char*) &cmd->pvar[0]);
 	unsigned int Hole0x02 = PackWord((char*) &cmd->pvar[4]);
 	switch(Area0x02){
@@ -913,7 +934,7 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 	if(a == 0)//松开爪子，抬起Z轴
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 2, 0, 0, 1);
+				"00", 2, 0, 0, 1, 0);
 		switch(ret){
 		case 0:
 			a = 1;
@@ -947,12 +968,15 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 1)//到目标位置
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, z_point_buf,
-				"00", 0, 1, 1, 0);
+				"00", 0, 1, 1, 0, 0);
 		switch(ret){
 		case 0:
 			//Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -987,13 +1011,16 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 2)//Z轴下探，试管夹住
 	{
 		//如果在转盘位置需等转盘到位
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, z_point_buf,
-				"1", 0, 0, 0, 1);
+				"1", 0, 0, 0, 1, 0);
 		switch(ret){
 		case 0:
 			//Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -1029,12 +1056,15 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 3)//抬起Z轴
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 0, 0, 0, 1);
+				"00", 0, 0, 0, 1, 1);
 		switch(ret){
 		case 0:
 			a = 4;
@@ -1067,6 +1097,9 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 			break;
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
+			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
 			break;
 		}
 	}
@@ -1111,11 +1144,13 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 	if(a == 4)//运行到目标位置
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, z_point_buf,
-				"00", 0, 1, 1, 0);
+				"00", 0, 1, 1, 0, 1);
 		switch(ret){
 		case 0:
-			//Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
+		{
 			a = 5;
+			gettimeofday(&Time_start, NULL);
+		}
 			break;
 		case 1://x轴通讯故障
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_x - 1].Communication_Err));
@@ -1146,17 +1181,28 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 5)
 	{
 		//如果在转盘位置需等转盘到位
-
 		if((DstHole0x02 == 2) && (DstArea0x02 == 0x0B))
 		{
 			if(_Moudle_Point.TurnPlate_1_Module_NowHole != 2)
 			{
-				_State_Moudle.State_Manipulator = State_Busy;
+				gettimeofday(&Time_now, NULL);
+				if(My_timeout(&Time_start, &Time_now, 3000) == 0)
+				{
+					_State_Moudle.State_Manipulator = State_NoBusy;
+					a = 0;
+					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TurnPlate_Not_In_Place_Err));
+				}else
+				{
+					_State_Moudle.State_Manipulator = State_Busy;
+				}
 				return;
 			}else
 			{
@@ -1171,7 +1217,7 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 	if(a == 6)//Z轴下探，松开爪子
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, z_point_buf,
-				"2", 0, 0, 0, 1);
+				"2", 0, 0, 0, 1, 1);
 		switch(ret){
 		case 0:
 			break;
@@ -1204,12 +1250,15 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
 			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+			break;
 		}
 	}
 	if(a == 7)//抬起Z轴
 	{
 		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 0, 0, 0, 1);
+				"00", 0, 0, 0, 1, 0);
 		switch(ret){
 		case 0:
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
@@ -1243,6 +1292,9 @@ void ManipulatorModule_MoveTestTube(NetCmd *cmd)//移动试管
 			break;
 		case 10://y轴碰撞
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
+			break;
+		case 11:
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
 			break;
 		}
 	}

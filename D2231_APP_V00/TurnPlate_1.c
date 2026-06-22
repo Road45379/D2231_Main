@@ -624,7 +624,10 @@ void TurnPlate_1_Module(NetCmd *cmd)
 		}
 		break;
 	case MOTOR_RESET://复位
+	{
+		_Moudle_Point.TurnPlate_1_Module_NowHole = 1;
 		TurnPlate_1_Module_ResetMotor(cmd);
+	}
 		break;
 	case SET_TurnPlate_1_PLACE://设置转盘位置
 		TurnPlate_1_Module_Set_Place(cmd);

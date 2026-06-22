@@ -24,6 +24,8 @@
 #define ManipulatorModule_TUBE_FELL				   0x0D//机械臂运行时试管掉落
 #define ManipulatorModule_OPENBARCODE_Err		   0x0E//打开样品架扫码枪失败
 #define ManipulatorModule_SCANCODES_Err			   0x0F//未扫描到样品架条码
+#define ManipulatorModule_TurnPlate_Not_In_Place_Err			   0x10//转盘1未到位
+
 
 //样品架
 #define SampleShelfModule_Communication_Err        		0x01//与电磁铁板通讯失败

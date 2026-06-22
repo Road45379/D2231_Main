@@ -54,5 +54,7 @@ void packageErr(char moudle, char err);
 
 extern int Turntable_2_trunNum;
 extern int Turntable_2_lastLocatin;
+extern int Sensor_3_inhand;
+extern int Sensor_4_inhand;
 
 #endif /* TURNPLATE_2_OP_H_ */

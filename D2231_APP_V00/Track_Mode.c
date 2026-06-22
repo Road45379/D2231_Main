@@ -20,8 +20,7 @@ int Tarsk_inhand = 0;
 
 void TarskControlModule_MotorStartOrStop(NetCmd *cmd)
 {
-	int start_or_stop = 0;
-	start_or_stop = AsciiToHex(cmd->pvar[0]);//0 Í£Ö¹ ,1 Æô¶¯
+	int start_or_stop = AsciiToHex(cmd->pvar[0]);//0 Í£Ö¹ ,1 Æô¶¯
 	static int i = 0;
 	static struct timeval Time_start;
 	static struct timeval Time_now;
@@ -31,12 +30,26 @@ void TarskControlModule_MotorStartOrStop(NetCmd *cmd)
 	{
 		if(_State_Moudle.State_TarskControlModule1 == State_NoBusy)
 		{
+			i = 0;
 			if(start_or_stop == 0)
 			{
 				Set_Trak_State(0);
 			}
-
 			_State_Moudle.State_TarskControlModule1 = State_Busy;
+			gettimeofday(&Time_start, NULL);
+			Tarsk_inhand = STEP_1;
+		}
+	}
+	if(Tarsk_inhand == STEP_1)
+	{
+		if(_State_Moudle.State_TarskControlModule1 != State_Busy)
+		{
+			Tarsk_inhand = 0;
+			return;
+		}
+		gettimeofday(&Time_now, NULL);
+		if(My_timeout(&Time_start, &Time_now, 3000) == 0 || start_or_stop == 1)
+		{
 			if(BIT(Track_Motor_Exist[i / 32], i % 32) > 0)//i = 0, 1ºÅµç»ú´æÔÚ
 			{
 				if(0 != UartSend(fd_RS485_index_3, Tarck_Mode_Motor_Add_1, MOTOR_COM_MOMENT_MODE, 1, &cmd->pvar[0]))
@@ -44,42 +57,45 @@ void TarskControlModule_MotorStartOrStop(NetCmd *cmd)
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TarskControlCommandAdd, PackByte(&cmd->pvar[0])));
 					_State_Moudle.State_TarskControlModule1 = State_NoBusy;
 					i = 0;
+					return;
+				}
+			}
+			i++;
+			Tarsk_inhand = STEP_2;
+		}
+	}
+	if(Tarsk_inhand == STEP_2)
+	{
+		if(_State_Moudle.State_TarskControlModule1 != State_Busy)
+		{
+			Tarsk_inhand = 0;
+			return;
+		}
+		if(i < 0x80)
+		{
+			if(BIT(Track_Motor_Exist[i / 32], i % 32) > 0)
+			{
+				if(0 != UartSend(fd_RS485_index_3, Tarck_Mode_Motor_Add_1 + i, MOTOR_COM_MOMENT_MODE, 1, &cmd->pvar[0]))
+				{
+					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TarskControlCommandAdd, PackByte(&cmd->pvar[0])));
+					_State_Moudle.State_TarskControlModule1 = State_NoBusy;
+					i = 0;
+					return;
 				}
 			}
 			i++;
 		}else
 		{
-			if(i < 0x80)
+			i = 0;
+			if(start_or_stop == 1)
 			{
-				if(BIT(Track_Motor_Exist[i / 32], i % 32) > 0)
-				{
-					if(0 != UartSend(fd_RS485_index_3, Tarck_Mode_Motor_Add_1 + i, MOTOR_COM_MOMENT_MODE, 1, &cmd->pvar[0]))
-					{
-						Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TarskControlCommandAdd, PackByte(&cmd->pvar[0])));
-						_State_Moudle.State_TarskControlModule1 = State_NoBusy;
-						i = 0;
-						return;
-					}
-				}
-				i++;
-			}else
-			{
-				//Set_Trak_State(start_or_stop);
-				Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
-				_State_Moudle.State_TarskControlModule1 = State_NoBusy;
-				i = 0;
-				Tarsk_inhand = STEP_1;
+				Set_Trak_State(1);
 			}
+			Tarsk_inhand = 0;
+			//Set_Trak_State(start_or_stop);
+			Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
+			_State_Moudle.State_TarskControlModule1 = State_NoBusy;
 		}
-	}
-	if(Tarsk_inhand == STEP_1)
-	{
-		gettimeofday(&Time_start, NULL);
-		if(start_or_stop == 1)
-		{
-			Set_Trak_State(1);
-		}
-		Tarsk_inhand = 0;
 	}
 }
 

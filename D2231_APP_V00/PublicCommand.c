@@ -27,7 +27,7 @@ void PublicCommand(char *buff)
 	switch(ParsingStringToNetCmd_NetCmd_Public->code){
 		case 0x01://读版本
 		{
-			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 2, 0x0000, VersionMain);
+			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, VersionMainLen, VersionMain);
 		}
 		break;
 	case 0x03://整机复位
@@ -48,10 +48,16 @@ void PublicCommand(char *buff)
 		}
 		_NetCmd_reset = (NetCmd *) malloc(sizeof(NetCmd));
 		memcpy(_NetCmd_reset, ParsingStringToNetCmd_NetCmd_Public, sizeof(NetCmd));
+
+		//装盘2，3状态初始化
 		Turntable_2_trunNum = 0;
 		Turntable_2_lastLocatin = 1;
 		Turntable_3_trunNum = 0;
 		Turntable_3_lastLocatin = 1;
+		Sensor_3_inhand = 0;
+		Sensor_4_inhand = 0;
+		Sensor_5_inhand = 0;
+		Sensor_6_inhand = 0;
 		_State_Moudle.State_DeviceReset = 2;//整机状态-正在复位
 		break;
 	case 0x07://读写参数

@@ -63,6 +63,7 @@ int TurnPlate_3_Move(char * _steps)
 			return 1;
 		}
 		TurnPlate_3_Module_Num = STEP_1;
+		return 5;
 	}else{
 		if(TurnPlate_3_Module_Num == STEP_1)//等转盘移动完成
 		{

@@ -25,5 +25,7 @@ void Turntable_3_Sensor_6(int val);
 
 extern int Turntable_3_trunNum;
 extern int Turntable_3_lastLocatin;
+extern int Sensor_5_inhand;
+extern int Sensor_6_inhand;
 
 #endif /* TURNPLATE_3_OP_H_ */

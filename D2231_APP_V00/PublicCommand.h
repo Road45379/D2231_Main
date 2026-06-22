@@ -13,7 +13,9 @@
 //#define Version2    "26010000"//增加读版本功能
 //#define Version2    "26041501"//测试信息增加样本状态
 
-#define VersionMain		"V1.0.3_HW2"
+//整机复位后转盘2，3转至1点
+#define VersionMainLen		"0A"
+#define VersionMain		"V1.0.4_HW3"
 
 void PublicCommand(char *buff);
 

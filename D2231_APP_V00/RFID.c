@@ -303,6 +303,7 @@ int Write_RFID_Barcode(int RFID_ADDR, char *BarCode, int len)//写小车存储的条码,
 				tmTodatetime_t(stime, &_dt);
 				uint64_t time_uint64_t = datetime_pack_bits(&_dt);
 				char buf_tarck[128] = {0};
+				memset(buf_tarck, '0', 96);
 				sprintf(buf_tarck, "%05X%01X%08X", _message_TurnPlate_1_1.Wirte_Num, (uint32_t)(time_uint64_t >> 32 & 0xF),(uint32_t)(time_uint64_t  & 0xFFFFFFFF));
 				Write_RFID(fd_RS485_index_1, RFID_ADDR, _message_TurnPlate_1_1._04_offset, buf_tarck);
 

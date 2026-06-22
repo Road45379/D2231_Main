@@ -35,57 +35,58 @@ void ReadIO(NetCmd *_NetCmd)
 	//int n = 0;
 	//int m = 0;
 	int err = 0;
-	if(BIT(tmp, 0) == 0)
+
+	if(Get_Device_Mode() != 0 && GetTurntableRespond() == 1 && reset == 6)
 	{
-		if(Get_CarID_Can_Return() == 0)
+		if(BIT(tmp, 0) == 0 && Get_Trak_State() == 1)
 		{
-			if(Sensor_1_inhand == 0  && Get_Device_Mode() != 0 && GetTurntableRespond() == 1)//表示传感器1当前未在处理
+			if(Get_CarID_Can_Return() == 0)
 			{
-				Sensor_1_inhand = 1;
-				gettimeofday(&Time_start, NULL);
-			}else if(Sensor_1_inhand == 1)//表示传感器1当前在处理中
-			{
-				gettimeofday(&Time_now, NULL);
-				if(My_timeout(&Time_start, &Time_now, _Timeout) == 0)
+				if(Sensor_1_inhand == 0)//表示传感器1当前未在处理
 				{
-					int Sensor_2_state = 0;
-					if(BIT(tmp, 1) == 0)//光耦2触发
+					Sensor_1_inhand = 1;
+					gettimeofday(&Time_start, NULL);
+				}else if(Sensor_1_inhand == 1)//表示传感器1当前在处理中
+				{
+					gettimeofday(&Time_now, NULL);
+					if(My_timeout(&Time_start, &Time_now, _Timeout) == 0)
 					{
-						Sensor_2_state = 1;
-					}
-					err = Read_RFID_Barcode(RFID_1_ADDR);
-					if(err == 0)//读
-					{
-						Sensor_1_inhand = 0;
-						char buf[1024] = {0};
-						sprintf(buf, "%08X%02X",  _message_TurnPlate_1_1.CAR_ID,_message_TurnPlate_1_1.BarCode_len);
-						memcpy(buf + 10, _message_TurnPlate_1_1.BarCode, _message_TurnPlate_1_1.BarCode_len);
-						memcpy(buf + 10 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.tarck, 89);//轨迹信息
-						sprintf(buf + 99 + _message_TurnPlate_1_1.BarCode_len, "%01X",  Sensor_2_state);//是否有试管
-						int i =  _message_TurnPlate_1_1.message_len - 2 - _message_TurnPlate_1_1.BarCode_len;
-						//+样本状态2，+92是否测试异常6
-						if(i > 0 && i < 200)
+						int Sensor_2_state = 0;
+						if(BIT(tmp, 1) == 0)//光耦2触发
 						{
-							memcpy(buf + 100 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.message, i);
+							Sensor_2_state = 1;
 						}
-						Eth_Send_Queue(_NetCmd, 0, 0xFF, 2, 0000, buf);
-						Set_CarID_Can_Return(1);
-					}else if(err  == 3)//通讯失败
-					{
-						//报错
-						Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_Communication_Err));
-					}else if(err  == 1)//寻卡失败
-					{
-						//报错
-						Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_FindCard_Err));
+						err = Read_RFID_Barcode(RFID_1_ADDR);
+						if(err == 0)//读
+						{
+							Sensor_1_inhand = 0;
+							char buf[1024] = {0};
+							sprintf(buf, "%08X%02X",  _message_TurnPlate_1_1.CAR_ID,_message_TurnPlate_1_1.BarCode_len);
+							memcpy(buf + 10, _message_TurnPlate_1_1.BarCode, _message_TurnPlate_1_1.BarCode_len);
+							memcpy(buf + 10 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.tarck, 89);//轨迹信息
+							sprintf(buf + 99 + _message_TurnPlate_1_1.BarCode_len, "%01X",  Sensor_2_state);//是否有试管
+							int i =  _message_TurnPlate_1_1.message_len - 2 - _message_TurnPlate_1_1.BarCode_len;
+							//+样本状态2，+92是否测试异常6
+							if(i > 0 && i < 200)
+							{
+								memcpy(buf + 100 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.message, i);
+							}
+							Eth_Send_Queue(_NetCmd, 0, 0xFF, 2, 0000, buf);
+							Set_CarID_Can_Return(1);
+						}else if(err  == 3)//通讯失败
+						{
+							//报错
+							Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_Communication_Err));
+						}else if(err  == 1)//寻卡失败
+						{
+							//报错
+							Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_FindCard_Err));
+						}
 					}
 				}
 			}
 		}
-	}
 
-	if(Get_Device_Mode() != 0 && GetTurntableRespond() == 1)
-	{
 		Turntable_2_Sensor_3(tmp);
 		Turntable_2_Sensor_4(tmp);
 		Turntable_3_Sensor_5(tmp);
@@ -192,7 +193,6 @@ void My_deQueue(volatile queue *PQueue, int val)
 	case 0:
 		if(_State_Moudle.State_TarskControlModule1 == State_NoBusy)
 		{
-
 			memset(Module_queue_buf, 0, sizeof(Module_queue_buf));
 			deQueue(PQueue, Module_queue_buf);
 		}
@@ -274,6 +274,8 @@ void CommandDispose(volatile queue *PQueue, void (*ModuleFunc)(NetCmd*), int val
 
 void DeviceTask_Thread()
 {
+	static struct timeval Time_start;
+	static struct timeval Time_now;
 	ParsingStringToNetCmd_NetCmd = (NetCmd *) malloc(sizeof(NetCmd));//解析完成的指令
 	while(1)
 	{
@@ -321,6 +323,29 @@ void DeviceTask_Thread()
 					&& PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_2_Mode_Motor_Add].point) == 0x01
 					&& PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point) == 0x01)//其他轴复位完成，复位完成
 			{
+				char _steps_buf[9] = {0};
+				snprintf(_steps_buf, sizeof(_steps_buf), "%08X",turntable2Pos -> portPos[0]);
+				UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
+				snprintf(_steps_buf, sizeof(_steps_buf), "%08X",railTurntablePos -> portPos[0]);
+				UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
+				reset = 4;
+			}
+		}else if(reset == 4)
+		{
+			UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
+			UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
+			if(PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_2_Mode_Motor_Add].point) == 0x01
+					&& PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point) == 0x01)
+			{
+				gettimeofday(&Time_start, NULL);
+				reset = 5;
+			}
+		}else if(reset == 5)
+		{
+			gettimeofday(&Time_now, NULL);
+			int waitTime = turntable2Pos -> waitingTime[0] > railTurntablePos -> waitingTime[0] ? turntable2Pos -> waitingTime[0] : railTurntablePos -> waitingTime[3];
+			if(My_timeout(&Time_start, &Time_now, waitTime) == 0)
+			{
 				Eth_Send_Queue(_NetCmd_reset, 0, 0xFF, 1, 0000);
 				_State_Moudle.State_DeviceReset = 1;//整机状态-复位完成
 				free(_NetCmd_reset);
@@ -341,12 +366,10 @@ void DeviceTask_Thread()
 			CommandDispose(PQueue_TurnPlate_2_Module,  TurnPlate_2_Module, 3);
 			CommandDispose(PQueue_TurnPlate_3_Module,  TurnPlate_3_Module, 4);
 			CommandDispose(PQueue_SampleShelf_Module,  SampleShelfModule, 5);
-			CommandDispose(PQueue_ControlBoard_1_Module,  ControlBoard_1_Module, 6);
-			CommandDispose(PQueue_ControlBoard_2_Module,  ControlBoard_1_Module, 7);
 		}
 		CommandDispose(PQueue_TarskControlModule1,  TarskControlModule, 0);
+		CommandDispose(PQueue_ControlBoard_1_Module,  ControlBoard_1_Module, 6);
+		CommandDispose(PQueue_ControlBoard_2_Module,  ControlBoard_1_Module, 7);
 		usleep(20000);
 	}
 }
-
-

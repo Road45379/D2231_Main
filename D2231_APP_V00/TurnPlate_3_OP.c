@@ -53,12 +53,6 @@ void Turntable_3_Sensor_6(int val)
 		gettimeofday(&Time_now, NULL);
 		if(My_timeout(&Time_start, &Time_now, railTurntablePos -> waitingTime[3]) == 0)
 		{
-			if(Get_Trak_State() == 0)
-			{
-				_State_Moudle.State_TurnPlate_3_Module = State_NoBusy;
-				Sensor_6_inhand = 0;
-				return;
-			}
 			snprintf(Turntable_3_coord, sizeof(Turntable_3_coord), "%08X",Turntable_3_trunNum * 20480 + railTurntablePos -> portPos[2]);
 			Sensor_6_inhand = STEP_3;
 			_State_Moudle.State_TurnPlate_3_Module = State_NoBusy;
@@ -252,12 +246,6 @@ void Turntable_3_Sensor_5(int val)
 		gettimeofday(&Time_now, NULL);
 		if(My_timeout(&Time_start, &Time_now, railTurntablePos -> waitingTime[1]) == 0)
 		{
-			if(Get_Trak_State() == 0)
-			{
-				_State_Moudle.State_TurnPlate_3_Module = State_NoBusy;
-				Sensor_5_inhand = 0;
-				return;
-			}
 			if(turntable_3_release == 1)
 			{
 				snprintf(Turntable_3_coord, sizeof(Turntable_3_coord), "%08X",Turntable_3_trunNum * 20480 + railTurntablePos -> portPos[0]);
