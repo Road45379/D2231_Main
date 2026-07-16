@@ -538,7 +538,6 @@ void TurnPlate_1_Module(NetCmd *cmd)
 				{
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_R_Motor_Communication_Err));
 				}
-
 			}else
 			{
 				char version[4][9] = {""};

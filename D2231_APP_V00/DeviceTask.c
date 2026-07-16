@@ -277,6 +277,7 @@ void DeviceTask_Thread()
 	static struct timeval Time_start;
 	static struct timeval Time_now;
 	ParsingStringToNetCmd_NetCmd = (NetCmd *) malloc(sizeof(NetCmd));//解析完成的指令
+	int err_reset = 0;
 	while(1)
 	{
 		//此处添加复位动作
@@ -290,34 +291,41 @@ void DeviceTask_Thread()
 		}else if(reset == 1)
 		{
 			//查电爪复位状态，等待复位完成
-			UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_hand, MOTOR_COM_READRESETSTATE, 0);
-			if(PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_hand].point) == 0x01)//电爪复位完成，复位Z轴
+			err_reset = UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_hand, MOTOR_COM_READRESETSTATE, 0);
+			if(err_reset == 0 && PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_hand].point) == 0x01)//电爪复位完成，复位Z轴
 			{
-				UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_z, MOTOR_COM_RESET, 0);
-				reset = 2;
+				err_reset = UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_z, MOTOR_COM_RESET, 0);
+				if(err_reset == 0)
+				{
+					reset = 2;
+				}
 			}
 		}else if(reset == 2)
 		{
 			//查询Z轴复位状态
-			UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_z, MOTOR_COM_READRESETSTATE, 0);
-			if(PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_z].point) == 0x01)//Z轴复位完成，复位其他
+			err_reset = UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_z, MOTOR_COM_READRESETSTATE, 0);
+			if(err_reset == 0 && PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_z].point) == 0x01)//Z轴复位完成，复位其他
 			{
-				UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_x, MOTOR_COM_RESET, 0);
-				UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_y, MOTOR_COM_RESET, 0);
-				UartSend(fd_RS485_index_1, TurnPlate_1_Mode_Motor_Add, MOTOR_COM_RESET, 0);
-				UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_RESET, 0);
-				UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_RESET, 0);
-				reset = 3;
+				err_reset += UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_x, MOTOR_COM_RESET, 0);
+				err_reset += UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_y, MOTOR_COM_RESET, 0);
+				err_reset += UartSend(fd_RS485_index_1, TurnPlate_1_Mode_Motor_Add, MOTOR_COM_RESET, 0);
+				err_reset += UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_RESET, 0);
+				err_reset += UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_RESET, 0);
+				if(err_reset == 0)
+				{
+					reset = 3;
+				}
 			}
 		}else if(reset == 3)
 		{
+			err_reset = 0;
 			//查询其他轴复位状态
-			UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_x, MOTOR_COM_READRESETSTATE, 0);
-			UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_y, MOTOR_COM_READRESETSTATE, 0);
-			UartSend(fd_RS485_index_1, TurnPlate_1_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
-			UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
-			UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
-			if(PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_x].point) == 0x01
+			err_reset += UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_x, MOTOR_COM_READRESETSTATE, 0);
+			err_reset += UartSend(fd_RS485_index_2, Manipulator_Mode_Motor_Add_y, MOTOR_COM_READRESETSTATE, 0);
+			err_reset += UartSend(fd_RS485_index_1, TurnPlate_1_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
+			err_reset += UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
+			err_reset += UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READRESETSTATE, 0);
+			if(err_reset == 0 && PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_x].point) == 0x01
 					&& PackByte(_ControlBoard[fd_RS485_index_2].Motor[Manipulator_Mode_Motor_Add_y].point) == 0x01
 					&& PackByte(_ControlBoard[fd_RS485_index_1].Motor[TurnPlate_1_Mode_Motor_Add].point) == 0x01
 					&& PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_2_Mode_Motor_Add].point) == 0x01
@@ -325,16 +333,20 @@ void DeviceTask_Thread()
 			{
 				char _steps_buf[9] = {0};
 				snprintf(_steps_buf, sizeof(_steps_buf), "%08X",turntable2Pos -> portPos[0]);
-				UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
+				err_reset += UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
 				snprintf(_steps_buf, sizeof(_steps_buf), "%08X",railTurntablePos -> portPos[0]);
-				UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
-				reset = 4;
+				err_reset += UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf);
+				if(err_reset == 0)
+				{
+					reset = 4;
+				}
 			}
 		}else if(reset == 4)
 		{
-			UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
-			UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
-			if(PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_2_Mode_Motor_Add].point) == 0x01
+			err_reset = 0;
+			err_reset += UartSend(fd_RS485_index_3, TurnPlate_2_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
+			err_reset += UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READ_IN_PLACE, 0);
+			if(err_reset == 0 && PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_2_Mode_Motor_Add].point) == 0x01
 					&& PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point) == 0x01)
 			{
 				gettimeofday(&Time_start, NULL);
