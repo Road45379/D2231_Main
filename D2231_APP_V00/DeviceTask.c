@@ -66,10 +66,36 @@ void ReadIO(NetCmd *_NetCmd)
 							memcpy(buf + 10 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.tarck, 89);//轨迹信息
 							sprintf(buf + 99 + _message_TurnPlate_1_1.BarCode_len, "%01X",  Sensor_2_state);//是否有试管
 							int i =  _message_TurnPlate_1_1.message_len - 2 - _message_TurnPlate_1_1.BarCode_len;
-							//+样本状态2，+92是否测试异常6
 							if(i > 0 && i < 200)
 							{
 								memcpy(buf + 100 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.message, i);
+							}
+							int reagentShortage = 1;
+							int k;
+							for(k = 0;k < 4;k ++)
+							{
+								if(Get_Branch_State(k) == 1)
+								{
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] != '8')
+									{
+										reagentShortage = 0;
+									}
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] == '7')
+									{
+										buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] = '1';
+									}
+								}
+							}
+							if(reagentShortage == 1)
+							{
+								int testNum = PackByte(&buf[_message_TurnPlate_1_1.BarCode_len + 112]);
+								for(k = 0;k < testNum;k++)
+								{
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 114 + 9 * k] == '0')
+									{
+										buf[_message_TurnPlate_1_1.BarCode_len + 114 + 9 * k] = '5';
+									}
+								}
 							}
 							Eth_Send_Queue(_NetCmd, 0, 0xFF, 2, 0000, buf);
 							Set_CarID_Can_Return(1);
@@ -107,7 +133,6 @@ void ReadIO(NetCmd *_NetCmd)
 				}
 			}
 		}
-
 	}
 	tmp_IO = tmp;
 
