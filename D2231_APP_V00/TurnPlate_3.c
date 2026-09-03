@@ -244,21 +244,21 @@ void TurnPlate_3_Module_MotorPara(NetCmd *cmd)
 		_State_Moudle.State_TurnPlate_3_Module = State_Busy;
 		if(AsciiToHex(cmd->pvar[0]) == 0)//¶Á
 		{
-			if(UartSend(fd_RS485_index_3, PackByte(&cmd->pvar[1]), MOTOR_COM_READ_PARA, 0) != 0)
+			if(UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_READ_PARA, 0) != 0)
 			{
 				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_3_ModuleCommandAdd, ManipulatorModule_Motor_Err[PackByte(&cmd->pvar[1]) - 1].Communication_Err));
 			}else
 			{
 				char buf[128] = {0};
 
-				int len = PackByte(_ControlBoard[fd_RS485_index_3].Motor[PackByte(&cmd->pvar[1])].point);
+				int len = PackByte(_ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point);
 				if(len != 126)
 				{
 
 				}else
 				{
-					memcpy(buf, _ControlBoard[fd_RS485_index_3].Motor[PackByte(&cmd->pvar[1])].point + 2, 48);
-					memcpy(buf + 48, _ControlBoard[fd_RS485_index_3].Motor[PackByte(&cmd->pvar[1])].point + 58, len - 56);
+					memcpy(buf, _ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point + 2, 48);
+					memcpy(buf + 48, _ControlBoard[fd_RS485_index_3].Motor[TurnPlate_3_Mode_Motor_Add].point + 58, len - 56);
 				}
 
 				Eth_Send_Queue(cmd, 0, 0xFF, 2, 0x0000, buf);
@@ -268,13 +268,13 @@ void TurnPlate_3_Module_MotorPara(NetCmd *cmd)
 			char buf[128] = {0};
 			int len = 118;
 			memcpy(buf, &cmd->pvar[3], len);
-			if(UartSend(fd_RS485_index_3, PackByte(&cmd->pvar[1]), MOTOR_COM_WRITE_PARA, 1, buf) != 0)
+			if(UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_WRITE_PARA, 1, buf) != 0)
 			{
 				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_3_ModuleCommandAdd, ManipulatorModule_Motor_Err[PackByte(&cmd->pvar[1]) - 1].Communication_Err));
 			}else
 			{
 				//±£´æ²ÎÊý
-				if(UartSend(fd_RS485_index_3, PackByte(&cmd->pvar[1]), MOTOR_COM_SAVE_PARA, 0) != 0)
+				if(UartSend(fd_RS485_index_3, TurnPlate_3_Mode_Motor_Add, MOTOR_COM_SAVE_PARA, 0) != 0)
 				{
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_3_ModuleCommandAdd, ManipulatorModule_Motor_Err[PackByte(&cmd->pvar[1]) - 1].Communication_Err));
 				}

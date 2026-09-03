@@ -56,12 +56,13 @@ void TurnPlate_1_Module_ResetMotor(NetCmd *cmd)//转盘1_复位电机
 				if(PackByte(_ControlBoard[fd_RS485_index_1].Motor[TurnPlate_1_Mode_Motor_Add].point) == 0x01)//转盘复位完成
 				{
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
+					_State_Moudle.State_TurnPlate_1_Module = State_NoBusy;
 
 				}else if(PackByte(_ControlBoard[fd_RS485_index_1].Motor[TurnPlate_1_Mode_Motor_Add].point) == 0x02)//转盘复位完成
 				{
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Reset_Err));
+					_State_Moudle.State_TurnPlate_1_Module = State_NoBusy;
 				}
-				_State_Moudle.State_TurnPlate_1_Module = State_NoBusy;
 			}
 
 		}
@@ -88,7 +89,6 @@ int TurnPlate_1_Move(char * _steps)
 		memcpy(_steps_buf, _steps, 8);
 		if(UartSend(fd_RS485_index_1, TurnPlate_1_Mode_Motor_Add, MOTOR_COM_SETSTEPS,1, _steps_buf) != 0)
 		{
-
 			return 1;
 		}
 		TurnPlate_1_Module_Num = STEP_1;

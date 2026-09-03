@@ -419,7 +419,6 @@ void ManipulatorModule_ResetMotor(NetCmd *cmd)//机械手_复位电机
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_hand - 1].Reset_Err));
 					_State_Moudle.State_Manipulator = State_NoBusy;
 				}
-
 			}
 		}else if(ManipulatorModule_Num == STEP_2)
 		{

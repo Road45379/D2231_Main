@@ -396,6 +396,7 @@ void WRITE_RFID_8005_Recv(recv_mgstrt_8005* _recv_mgstrt_8005)
 {
 	memset(_ControlBoard[_recv_mgstrt_8005->srcaddr].Motor[_recv_mgstrt_8005->motoraddr].point, 0, sizeof(_ControlBoard[fd_RS485_index_3].Motor[_recv_mgstrt_8005->motoraddr].point));
 	memcpy(_ControlBoard[_recv_mgstrt_8005->srcaddr].Motor[_recv_mgstrt_8005->motoraddr].point, _recv_mgstrt_8005->Data_H, 96);
+	_ControlBoard[_recv_mgstrt_8005->srcaddr].Motor[_recv_mgstrt_8005->motoraddr].State[(int)(_recv_mgstrt_8005->cmdnum - 'A')] = PackByte(_ControlBoard[_recv_mgstrt_8005->srcaddr].Motor[_recv_mgstrt_8005->motoraddr].point);
 	_ControlBoard[_recv_mgstrt_8005->srcaddr].Motor[_recv_mgstrt_8005->motoraddr].Send_OK[(int)(_recv_mgstrt_8005->cmdnum - 'A')] = true;
 }
 
@@ -462,7 +463,10 @@ void RS458_4_BoardRecv(recv_mgstrt_8005* _recv_mgstrt_8005)
 		MOTOR_COM_SETSTEPS_8005_Recv(_recv_mgstrt_8005);
 		break;
 	case MOTOR_COM_READ_IN_PLACE://查询电机是否到位
+	{
 		MOTOR_COM_READ_IN_PLACE_8005_Recv(_recv_mgstrt_8005);
+		MOTOR_COM_READ_STATE_8005_Recv(_recv_mgstrt_8005);
+	}
 		break;
 	case READ_RFID://读RFID
 		READ_RFID_8005_Recv(_recv_mgstrt_8005);
@@ -478,9 +482,6 @@ void RS458_4_BoardRecv(recv_mgstrt_8005* _recv_mgstrt_8005)
 		break;
 	case MOTOR_COM_SAVE_PARA://读电机参数
 		MOTOR_COM_SAVE_PARA_8005_Recv(_recv_mgstrt_8005);
-		break;
-	case MOTOR_COM_READ_STATE://读电机状态
-		MOTOR_COM_READ_STATE_8005_Recv(_recv_mgstrt_8005);
 		break;
 	}
 }

@@ -56,11 +56,11 @@ void ReadIO(NetCmd *_NetCmd)
 						{
 							Sensor_2_state = 1;
 						}
+						char buf[1024] = {0};
 						err = Read_RFID_Barcode(RFID_1_ADDR);
 						if(err == 0)//∂¡
 						{
 							Sensor_1_inhand = 0;
-							char buf[1024] = {0};
 							sprintf(buf, "%08X%02X",  _message_TurnPlate_1_1.CAR_ID,_message_TurnPlate_1_1.BarCode_len);
 							memcpy(buf + 10, _message_TurnPlate_1_1.BarCode, _message_TurnPlate_1_1.BarCode_len);
 							memcpy(buf + 10 + _message_TurnPlate_1_1.BarCode_len, _message_TurnPlate_1_1.tarck, 89);//πÏº£–≈œ¢
@@ -76,37 +76,54 @@ void ReadIO(NetCmd *_NetCmd)
 							{
 								if(Get_Branch_State(k) == 1)
 								{
-									if(buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] != '8')
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] != '8')
 									{
 										reagentShortage = 0;
 									}
-									if(buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] == '7')
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] == '7')
 									{
-										buf[_message_TurnPlate_1_1.BarCode_len + 104 + k * 2 + 1] = '1';
+										buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] = '1';
 									}
 								}
 							}
 							if(reagentShortage == 1)
 							{
-								int testNum = PackByte(&buf[_message_TurnPlate_1_1.BarCode_len + 112]);
+								int testNum = PackByte(&buf[_message_TurnPlate_1_1.BarCode_len + 114]);
 								for(k = 0;k < testNum;k++)
 								{
-									if(buf[_message_TurnPlate_1_1.BarCode_len + 114 + 9 * k] == '0')
+									if(buf[_message_TurnPlate_1_1.BarCode_len + 116 + 9 * k] == '0')
 									{
-										buf[_message_TurnPlate_1_1.BarCode_len + 114 + 9 * k] = '5';
+										buf[_message_TurnPlate_1_1.BarCode_len + 116 + 9 * k] = '5';
 									}
 								}
 							}
 							Eth_Send_Queue(_NetCmd, 0, 0xFF, 2, 0000, buf);
 							Set_CarID_Can_Return(1);
-						}else if(err  == 3)//Õ®—∂ ß∞‹
+						}
+						else
 						{
-							//±®¥Ì
-							Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_Communication_Err));
-						}else if(err  == 1)//—∞ø® ß∞‹
-						{
-							//±®¥Ì
-							Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_FindCard_Err));
+							if(Get_Device_Mode() == 7)
+							{
+								Sensor_1_inhand = 0;
+								sprintf(buf, "%08X00",  _message_TurnPlate_1_1.CAR_ID);
+								int k;
+								for(k = 0;k < 89;k++)
+								{
+									buf[k + 10] = '0';
+								}
+								sprintf(buf + 99, "%01X",  Sensor_2_state);
+								Eth_Send_Queue(_NetCmd, 0, 0xFF, 2, 0000, buf);
+								Set_CarID_Can_Return(1);							}
+							else
+							{
+								if(err  == 3)//Õ®—∂ ß∞‹
+								{
+									Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_Communication_Err));
+								}else if(err  == 1)//—∞ø® ß∞‹
+								{
+									Eth_Send_Queue(_NetCmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_FindCard_Err));
+								}
+							}
 						}
 					}
 				}

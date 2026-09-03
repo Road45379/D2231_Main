@@ -113,7 +113,7 @@ void Turntable_3_Sensor_5(int val)
 		gettimeofday(&Time_now, NULL);
 		if(My_timeout(&Time_start, &Time_now, RFID_MAX_WAIT_TIME_3) == 0)
 		{
-			if(Get_Device_Mode() == 1 || Get_Device_Mode() == 3)
+			if(Get_Device_Mode() == 1 || Get_Device_Mode() == 3 || Get_Device_Mode() == 7)
 			{
 				turntable_3_release = 1;
 			}

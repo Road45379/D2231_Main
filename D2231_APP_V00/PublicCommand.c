@@ -27,7 +27,7 @@ void PublicCommand(char *buff)
 	switch(ParsingStringToNetCmd_NetCmd_Public->code){
 		case 0x01://读版本
 		{
-			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, "0A", "V1.0.5_HW2");
+			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, "0A", "V1.0.6_HW2");
 		}
 		break;
 	case 0x03://整机复位
@@ -97,12 +97,13 @@ void PublicCommand(char *buff)
 				char buf1[9] = {0};
 				char buf2[9] = {0};
 				char buf3[9] = {0};
-				sprintf(buf1, "%02X%02X%02X%02X", atoi(strtok(s, a)),  atoi(strtok(NULL, a)),  atoi(strtok(NULL, a)),  atoi(strtok(NULL, a)));
+				sprintf(buf1, "0014%02X%02X%02X%02X", atoi(strtok(s, a)),  atoi(strtok(NULL, a)),  atoi(strtok(NULL, a)),  atoi(strtok(NULL, a)));
 				memset(s, 0, 1024);
 				ReadForFile(Filename_MAC, s);
-				int mac = htoi(s);
-				sprintf(buf2, "000000%02X", (mac & 0xFF0000) >> 16);
-				sprintf(buf3, "%02X%02X0000", (mac & 0xFF00) >> 8, (mac & 0xFF));
+				int mac1 = htoi(&s[6]);
+				int mac2 = htoi(s);
+				sprintf(buf2, "%02X%02X%02X", (mac1 & 0xFF0000) >> 16, (mac1 & 0xFF00) >> 8, (mac1 & 0xFF));
+				sprintf(buf3, "%02X%02X%02X", (mac2 & 0xFF0000) >> 16, (mac2 & 0xFF00) >> 8, (mac2 & 0xFF));
 
 				Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 4, 0x0000, buf1, buf2, buf3);
 			}
@@ -114,12 +115,16 @@ void PublicCommand(char *buff)
 		if(AsciiToHex(ParsingStringToNetCmd_NetCmd_Public->pvar[0]) == 2 || AsciiToHex(ParsingStringToNetCmd_NetCmd_Public->pvar[0]) == 6)//测试模式，清空链表
 		{
 			ClearList(&list);
+		}else if(AsciiToHex(ParsingStringToNetCmd_NetCmd_Public->pvar[0]) == 0)
+		{
+			my_memset((int*)&_State_Moudle.State_TarskControlModule1, State_NoBusy, sizeof(State_Moudle)/sizeof(int));
 		}
 		//设置分控模式
 		int ControlBoard_Mode = AsciiToHex(ParsingStringToNetCmd_NetCmd_Public->pvar[0]);
 		switch(AsciiToHex(ParsingStringToNetCmd_NetCmd_Public->pvar[0])){
 		case 0x03:
 		case 0x04:
+		case 0x07:
 			ControlBoard_Mode = 1;
 			break;
 		case 0x05:
@@ -152,11 +157,16 @@ void PublicCommand(char *buff)
 	}
 	case 0x0A://写系统时间
 	{
+		static int isSysTimeSet = 0;
 		if(ParsingStringToNetCmd_NetCmd_Public->cnt != 14){
 			printf("Master 0A parameter error\r\n");
 			return;
 		}
-		SetSysTime(ParsingStringToNetCmd_NetCmd_Public->pvar, "%Y%m%d%H%M%S");
+		if(isSysTimeSet == 0)
+		{
+			SetSysTime(ParsingStringToNetCmd_NetCmd_Public->pvar, "%Y%m%d%H%M%S");
+			isSysTimeSet = 1;
+		}
 
 		char buf_readtime[64] = "";
 		ReadSysTime(buf_readtime,"%Y%m%d%H%M%S");

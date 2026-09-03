@@ -34,7 +34,7 @@ int Write_RFID(int UART_ADDR, int RFID_ADDR, int offset, char * buf)
 		return 3;
 	}else
 	{
-		return _ControlBoard[UART_ADDR].Motor[RFID_ADDR].State[READ_RFID - 'A'];
+		return _ControlBoard[UART_ADDR].Motor[RFID_ADDR].State[WRITE_RFID - 'A'];
 	}
 }
 
@@ -49,17 +49,20 @@ int clear_car_message()
 	int err = 0;
 	for(i = 1; i < 16; i++)
 	{
-		err += Write_RFID(fd_RS485_index_1, RFID_1_ADDR, i * 4, buf);
+		if((err = Write_RFID(fd_RS485_index_1, RFID_1_ADDR, i * 4, buf)) != 0x08)
+		{
+			return err;
+		}
 	}
-	return err;
+	return 0;
 }
 
 /*
- * 清除小测信息
+ * 清除小车信息
  */
 int clear_car_tarck_or_message(int RFID_ADDR, uint8_t flag, uint32_t car_id)
 {
-	if(flag == 0)//清除小车所有信息，相当于恢复出厂设置
+	if(flag == 0 || Get_Device_Mode() == 7)//清除小车所有信息，相当于恢复出厂设置
 	{
 		return clear_car_message();
 	}else
@@ -165,8 +168,8 @@ int Read_RFID_Barcode(int RFID_ADDR)//读小车存储的条码
 		if(PackByte(_ControlBoard[fd_RS485_index_1].Motor[RFID_ADDR].point + 12) == 0x7E)
 		{
 			_message_TurnPlate_1_1._04_hand =  0x7E;
-			_message_TurnPlate_1_1._04_offset = (PackByte(_ControlBoard[fd_RS485_index_1].Motor[RFID_ADDR].point + 14) * 4);
 			_message_TurnPlate_1_1.CAR_ID = Pack8Byte(_ControlBoard[fd_RS485_index_1].Motor[RFID_ADDR].point + 2);
+			_message_TurnPlate_1_1._04_offset = (PackByte(_ControlBoard[fd_RS485_index_1].Motor[RFID_ADDR].point + 14) * 4);
 
 			err = Read_RFID(fd_RS485_index_1,RFID_ADDR, _message_TurnPlate_1_1._04_offset);
 			if(err == 0x08)//读小车轨迹信息
@@ -243,7 +246,6 @@ int Read_RFID_Barcode(int RFID_ADDR)//读小车存储的条码
 				{
 					return 3;
 				}
-
 			}
 		}else
 		{
