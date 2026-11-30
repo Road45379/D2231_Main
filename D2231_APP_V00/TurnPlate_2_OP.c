@@ -426,6 +426,13 @@ char takeOutWriteData(List *list)
         	int testDataLen = PackWord((char*)&(pTemp -> writeData[21])) + 4;
         	int sectorNum = testDataLen / 91 + (testDataLen % 91 == 0 ? 0 : 1);
         	char testData[97];
+
+    		if(_message_turntable2._04_offset + sectorNum * 4 >= 64)
+    		{
+    			packageNet(pTemp -> writeData, 1);
+    			return 0;
+    		}
+
         	for(i = 0;i < sectorNum;i++)
         	{
         		//写次数
@@ -454,13 +461,14 @@ char takeOutWriteData(List *list)
         		{
         			memcpy(&testData[5], &(pTemp -> writeData[i * 91 + 21]), 91);
         		}
+
         		if((err = Write_RFID(fd_RS485_index_3, RFID_3_ADDR, _message_turntable2._04_offset + 4 + i * 4, testData)) != 0x08)
         		{
         			return err + 2;
         		}
         	}
 
-        	packageNet(pTemp -> writeData);
+        	packageNet(pTemp -> writeData, 0);
 
         	//删除节点
             if(pTemp == list -> head)
@@ -514,10 +522,21 @@ void ClearList(List *list)
 	list -> tail = NULL;
 }
 
-void packageNet(char *sendBuf)
+/**
+ * 0 - 无错误
+ * 1 - 寿命到期
+ */
+void packageNet(char *sendBuf, char err)
 {
 	char send_crcbuf[5];
-	sprintf(&sendBuf[11], "%s", "020FF0000");
+	if(err == 0)
+	{
+		sprintf(&sendBuf[11], "%s", "020FF0000");
+	}
+	else if(err == 1)
+	{
+		sprintf(&sendBuf[11], "%s", "020FF0606");
+	}
 	crc_check((uint8_t *)sendBuf, send_crcbuf);
 	strcat(sendBuf, send_crcbuf);
 	strcat(sendBuf, "\r\n");

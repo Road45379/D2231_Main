@@ -527,7 +527,6 @@ void ControlBoard_Read_Version(NetCmd *cmd)
 	case 0x05://吸样转盘下的IC卡
 		memcpy(add_buf, "20", 2);
 		break;
-
 	}
 	if(UartSend(fd_RS485_index_0, cmd->viraddr, ControlBoard_Read_Version_Command, 1, add_buf) != 0)
 	{

@@ -567,15 +567,18 @@ void TurnPlate_1_Module(NetCmd *cmd)
 				Eth_Send_Queue(cmd, 0, 0xFF, n + 1, 0x0000, version[0], version[1], version[2], version[3]);
 			}
 			break;
-		case 0x03://卸载点RFID
-			if(UartSend(fd_RS485_index_1, RFID_1_ADDR, MOTOR_COM_READ_VERSION, 0) != 0)
+		case 0x03:
+		case 0x05:
+		{
+			int rfidAddr = PackByte(&cmd->pvar[0]) == 0x03 ? RFID_1_ADDR : RFID_2_ADDR;
+			if(UartSend(fd_RS485_index_1, rfidAddr, MOTOR_COM_READ_VERSION, 0) != 0)
 			{
 				//有通讯故障，报错
 				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TurnPlate_1_ModuleCommandAdd, TurnPlate_1_Module_Unload_RFID_Communication_Err));
 			}else
 			{
 				char version[4][9] = {""};
-				uint8_t len = PackByte(_ControlBoard[fd_RS485_index_1].Motor[RFID_1_ADDR].point);
+				uint8_t len = PackByte(_ControlBoard[fd_RS485_index_1].Motor[rfidAddr].point);
 				len += 2;
 				int i = 0;
 				int n = (len / 8) + (len % 8 == 0 ? 0 : 1);
@@ -585,22 +588,23 @@ void TurnPlate_1_Module(NetCmd *cmd)
 					{
 						if((len % 8) == 0)
 						{
-							memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[RFID_1_ADDR].point + (8 * i), 8);
+							memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[rfidAddr].point + (8 * i), 8);
 						}else
 						{
-							memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[RFID_1_ADDR].point + (8 * i), len % 8);
+							memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[rfidAddr].point + (8 * i), len % 8);
 							memset(version[i] + (len % 8), '0', 8 - (len % 8));
 						}
 
 					}else
 					{
-						memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[RFID_1_ADDR].point + (8 * i), 8);
+						memcpy(version[i],  _ControlBoard[fd_RS485_index_1].Motor[rfidAddr].point + (8 * i), 8);
 					}
 				}
 
 				Eth_Send_Queue(cmd, 0, 0xFF, n + 1, 0x0000, version[0], version[1], version[2], version[3]);
 			}
 			break;
+		}
 		case 0x04://分控（扫码枪、蜂鸣器接在分控上）
 		{
 			unsigned int Datanum[8] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};

@@ -41,7 +41,7 @@ List asyncCmdList;
 
 char writeTraInfo(int UART_ADDR, int RFID_ADDR, message *_message, int pos, char *record);
 char takeOutWriteData(List *list);
-void packageNet(char *sendBuf);
+void packageNet(char *sendBuf, char err);
 
 void putInWriteData(List *list, char *writeData, int dataLen);
 void Turntable_2_Sensor_3(int val);

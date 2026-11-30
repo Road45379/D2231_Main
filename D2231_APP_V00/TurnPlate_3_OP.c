@@ -345,7 +345,7 @@ char IsTurnplateRelease()
 							{
 								notTest = 0;
 							}
-							if(!(testState == 2 || testState == 3 || testState == 4 || testState == 8))
+							if(!(testState == 2 || testState == 3 || testState == 4))
 							{
 								testexcep = 0;
 							}

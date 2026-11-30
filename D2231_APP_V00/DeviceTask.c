@@ -227,6 +227,7 @@ void ParsingStringToNetCmd(char *buf, NetCmd *_NetCmd)
 	memset(_NetCmd->netcmdhead, 0, sizeof(_NetCmd->netcmdhead));
 	strcpy(_NetCmd->netcmdhead, NetCmdHead);
 }
+
 char Module_queue_buf[1024] = "";
 void My_deQueue(volatile queue *PQueue, int val)
 {

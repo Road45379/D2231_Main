@@ -27,7 +27,7 @@ void PublicCommand(char *buff)
 	switch(ParsingStringToNetCmd_NetCmd_Public->code){
 		case 0x01://读版本
 		{
-			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, "0A", "V1.0.6_HW2");
+			Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, "0A", "V1.0.7_HW2");
 		}
 		break;
 	case 0x03://整机复位
@@ -177,7 +177,7 @@ void PublicCommand(char *buff)
 		memcpy(buf2, buf_readtime + 8, 7);
 		strcat(buf2, "0");
 
-		Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, buf1, buf2);
+		//Eth_Send_Queue(ParsingStringToNetCmd_NetCmd_Public, 0, 0xFF, 3, 0x0000, buf1, buf2);
 		break;
 	}
 	case 0x0D:

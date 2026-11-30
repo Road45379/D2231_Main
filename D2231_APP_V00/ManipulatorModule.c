@@ -268,7 +268,6 @@ int ManipulatorMove(char * x_steps, char * y_steps, char * z_steps, char *hand_s
 						_State_Moudle.State_Manipulator = State_NoBusy;
 						return 0;
 					}
-
 				}
 			}
 		}else if(ManipulatorModule_Num == STEP_8)//等电爪完成

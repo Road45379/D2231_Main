@@ -57,6 +57,7 @@ void TarskControlModule_MotorStartOrStop(NetCmd *cmd)
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TarskControlCommandAdd, PackByte(&cmd->pvar[0])));
 					_State_Moudle.State_TarskControlModule1 = State_NoBusy;
 					i = 0;
+					Tarsk_inhand = 0;
 					return;
 				}
 			}
@@ -80,6 +81,7 @@ void TarskControlModule_MotorStartOrStop(NetCmd *cmd)
 					Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(TarskControlCommandAdd, PackByte(&cmd->pvar[0])));
 					_State_Moudle.State_TarskControlModule1 = State_NoBusy;
 					i = 0;
+					Tarsk_inhand = 0;
 					return;
 				}
 			}
