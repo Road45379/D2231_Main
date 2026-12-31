@@ -679,10 +679,19 @@ void ManipulatorModule_Move_To_Target_Aera(NetCmd *cmd)
 	sprintf(x_point_buf, "%08X", _Moudle_Point.ManipulatorModule_point_x);
 	sprintf(y_point_buf, "%08X", _Moudle_Point.ManipulatorModule_point_y);
 	sprintf(z_point_buf, "%08X", _Moudle_Point.ManipulatorModule_point_z);
-	int  z_flag = 0;
-	if(AsciiToHex(cmd->pvar[9]) == 1 || AsciiToHex(cmd->pvar[9]) == 2)
+	int z_flag = 0;
+	int z_up = 0;
+	if(AsciiToHex(cmd->pvar[9]) != 0)
 	{
 		z_flag = 1;
+		if(AsciiToHex(cmd->pvar[9]) == 1 || AsciiToHex(cmd->pvar[9]) == 2)
+		{
+			z_up = 1;
+		}
+		else
+		{
+			cmd->pvar[9] -= 2;
+		}
 	}
 	static int a = 0;
 	int have_err = 0;
@@ -736,49 +745,57 @@ void ManipulatorModule_Move_To_Target_Aera(NetCmd *cmd)
 	}
 	if(a == 1)
 	{
-		int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
-				"00", 0, 0, 0, z_flag, 1);
-		if(ret != 0 && ret != 5 && ret != 7)
+		if(z_up == 0)
 		{
-			have_err = 1;
-		}
-		switch(ret){
-		case 0:
 			Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
 			a = 0;
-			break;
-		case 1://x轴通讯故障
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_x - 1].Communication_Err));
-			break;
-		case 2://y轴通讯故障
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Communication_Err));
-			break;
-		case 3://Z轴通讯故障
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_z - 1].Communication_Err));
-			break;
-		case 4://爪子通讯故障
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_hand - 1].Communication_Err));
-			break;
-		case 5://运行中
-			break;
-		case 7://松开爪子成功
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
-			break;
-		case 6://未夹到试管
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_hand - 1].Collision));
-			break;
-		case 8://Z轴碰撞
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_z - 1].Collision));
-			break;
-		case 9://x轴碰撞
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_x - 1].Collision));
-			break;
-		case 10://y轴碰撞
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
-			break;
-		case 11:
-			Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
-			break;
+		}
+		else
+		{
+			int ret = ManipulatorMove(x_point_buf, y_point_buf, MOTOR_0_STEPS,
+					"00", 0, 0, 0, 1, 1);
+			if(ret != 0 && ret != 5 && ret != 7)
+			{
+				have_err = 1;
+			}
+			switch(ret){
+			case 0:
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
+				a = 0;
+				break;
+			case 1://x轴通讯故障
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_x - 1].Communication_Err));
+				break;
+			case 2://y轴通讯故障
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Communication_Err));
+				break;
+			case 3://Z轴通讯故障
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_z - 1].Communication_Err));
+				break;
+			case 4://爪子通讯故障
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_hand - 1].Communication_Err));
+				break;
+			case 5://运行中
+				break;
+			case 7://松开爪子成功
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, 0000);
+				break;
+			case 6://未夹到试管
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_hand - 1].Collision));
+				break;
+			case 8://Z轴碰撞
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_z - 1].Collision));
+				break;
+			case 9://x轴碰撞
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_x - 1].Collision));
+				break;
+			case 10://y轴碰撞
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_Motor_Err[Manipulator_Mode_Motor_Add_y - 1].Collision));
+				break;
+			case 11:
+				Eth_Send_Queue(cmd, 0, 0xFF, 1, CompoundErrorCode(ManipulatorModuleCommandAdd, ManipulatorModule_TUBE_FELL));
+				break;
+			}
 		}
 	}
 	if(have_err == 1)

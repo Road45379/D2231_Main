@@ -335,7 +335,7 @@ char writeTraInfo(int UART_ADDR, int RFID_ADDR, message *_message, int pos, char
 	if((err = Read_RFID(UART_ADDR, RFID_ADDR, _message ->_04_offset)) == 0x08)
 	{
 		memcpy(traInfo, _ControlBoard[UART_ADDR].Motor[RFID_ADDR].point + 12, 96);
-		memset(&traInfo[14], '0', 82);
+		//memset(&traInfo[14], '0', 82);
 		traInfo[96] = '\0';
 		//Ð´´ÎÊý
 		int Wirte_Num = PackWord(&traInfo[1]);

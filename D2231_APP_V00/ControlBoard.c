@@ -55,7 +55,7 @@ void Get_ControlBoard_State()
 				{
 					packageErr(ControlBoard_1, err);
 				}
-				sprintf(buf, "%01X%08X%01X%01X", (uint32_t)(time_uint64_t >> 32 & 0xF),(uint32_t)(time_uint64_t  & 0xFFFFFFFF), Get_Trak_State(), 1);
+				sprintf(buf, "%01X%08X%01X%01X", (uint32_t)(time_uint64_t >> 32 & 0xF),(uint32_t)(time_uint64_t  & 0xFFFFFFFF), Get_Trak_State(), Get_Branch_State(1));
 				if(UartSend(fd_RS485_index_0, ControlBoard_2, ControlBoard_Get_State_Command, 1, buf) != 0)
 				{
 					packageErr(ControlBoard_2, 0x01);

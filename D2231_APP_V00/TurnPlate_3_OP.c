@@ -334,7 +334,7 @@ char IsTurnplateRelease()
 					//Œ¥≤‚ ‘
 					int notTest = 1;
 					//”–“Ï≥£
-					int testexcep = 1;
+					int testexcep = 0;
 					int k;
 					for(k = 0;k < 4;k++)
 					{
@@ -345,9 +345,9 @@ char IsTurnplateRelease()
 							{
 								notTest = 0;
 							}
-							if(!(testState == 2 || testState == 3 || testState == 4))
+							if(testState == 2 || testState == 3 || testState == 4)
 							{
-								testexcep = 0;
+								testexcep = 1;
 							}
 						}
 					}

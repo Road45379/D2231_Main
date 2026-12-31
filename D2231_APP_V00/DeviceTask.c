@@ -18,7 +18,7 @@
 #include "TurnPlate_3_OP.h"
 #include "ControlBoard.h"
 
-#define _Timeout   50//ms
+#define _Timeout   100//ms
 
 char Sensor_state[6] = {0};//传感器状态
 char Sensor_state_change[6] = {0};//传感器状态变化计数
@@ -82,7 +82,7 @@ void ReadIO(NetCmd *_NetCmd)
 									}
 									if(buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] == '7')
 									{
-										buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] = '1';
+										buf[_message_TurnPlate_1_1.BarCode_len + 106 + k * 2 + 1] = '0';
 									}
 								}
 							}
